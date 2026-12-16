@@ -1,3 +1,4 @@
+﻿import EditorDialog from '../components/EditorDialog';
 import { useState, useEffect } from 'react';
 import { useUser } from '@clerk/clerk-react';
 import { getIngredients, type Ingredient } from '../services/api';
@@ -9,6 +10,12 @@ export default function Ingredients() {
   const { isSignedIn } = useUser();
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [loading, setLoading] = useState(true);
+  const [query, setQuery] = useState('');
+  const [lowStockOnly, setLowStockOnly] = useState(false);
+  const isLow = (item: Ingredient) => item.stock <= item.reorder_level;
+  const visibleIngredients = ingredients.filter((item) =>
+    item.name.toLowerCase().includes(query.trim().toLowerCase()) && (!lowStockOnly || isLow(item)),
+  );
   const [error, setError] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [editingIngredient, setEditingIngredient] = useState<Ingredient | null>(null);
@@ -56,7 +63,7 @@ export default function Ingredients() {
     <Layout
       subtitle="Inventory"
       headerAction={{
-        label: showForm ? '✕ Close' : '+ Add Ingredient',
+        label: showForm ? 'Close' : '+ Add Ingredient',
         onClick: () => {
           if (showForm) {
             handleCloseForm();
@@ -69,13 +76,13 @@ export default function Ingredients() {
     >
       {/* Add/Edit Ingredient Form */}
       {showForm && (
-        <div className="mb-12">
-          <IngredientForm
+        <EditorDialog label="Ingredient" onCancel={handleCloseForm}>
+            <IngredientForm
             ingredient={editingIngredient}
             onSuccess={handleIngredientSaved}
             onCancel={handleCloseForm}
           />
-        </div>
+          </EditorDialog>
       )}
 
       {/* Loading State */}
@@ -88,32 +95,36 @@ export default function Ingredients() {
 
       {/* Error State */}
       {error && (
-        <div className="mb-8 p-6 bg-red-100 border-2 border-red-400 text-red-700 rounded-lg shadow-md">
-          <h3 className="font-bold text-lg mb-2">⚠️ Error</h3>
+        <div className="mb-8 p-6 bg-red-50 border border-red-200 text-red-800 rounded-xl">
+          <h3 className="font-bold text-lg mb-2">Error</h3>
           <p>{error}</p>
         </div>
       )}
 
       {/* Ingredients Grid */}
-      {!loading && ingredients.length === 0 ? (
-        <div className="flex flex-col justify-center items-center h-64 text-center">
-          <div className="text-6xl mb-4">📦</div>
+      {!loading && !error && ingredients.length === 0 ? (
+        <div className="app-panel empty-panel">
           <p className="text-gray-600 text-xl">No ingredients yet.</p>
-          <p className="text-gray-500">Click "Add Ingredient" to create your first one!</p>
+          {isSignedIn && <p>Use the add button above to get started.</p>}
         </div>
       ) : (
         <div>
-          <div className="flex justify-between items-center mb-8">
-            <h2 className="text-3xl font-bold text-gray-800 flex items-center">
-              <span className="text-4xl mr-3">📦</span>
-              Inventory Stock
-            </h2>
-            <div className="text-sm text-gray-600">
-              Total Items: <span className="font-bold text-amber-700">{ingredients.length}</span>
+          {!loading && !error && (
+            <div className="app-panel mb-5 flex flex-wrap items-end justify-between gap-4 p-5">
+              <label className="w-full max-w-sm text-sm font-medium">
+                Search inventory
+                <input type="search" value={query} onChange={(event) => setQuery(event.target.value)}
+                  className="mt-1 block w-full rounded-xl border border-[#d9c8b2] px-3 py-2.5" />
+              </label>
+              <label className="inline-flex items-center gap-2 text-sm font-medium">
+                <input type="checkbox" checked={lowStockOnly} onChange={(event) => setLowStockOnly(event.target.checked)} />
+                Low stock only ({ingredients.filter(isLow).length})
+              </label>
             </div>
-          </div>
+          )}
+          {!loading && !error && visibleIngredients.length === 0 && <p role="status">No ingredients match those filters.</p>}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {ingredients.map((ingredient) => (
+            {visibleIngredients.map((ingredient) => (
               <IngredientCard
                 key={ingredient.id}
                 ingredient={ingredient}

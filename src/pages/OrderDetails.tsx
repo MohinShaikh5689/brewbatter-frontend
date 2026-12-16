@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { getOrderDetails, type OrderDetails as OrderDetailsType } from '../services/api';
 import Layout from '../components/Layout';
@@ -48,7 +48,7 @@ export default function OrderDetails() {
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'PLACED':
-        return 'bg-blue-100 text-blue-800 border-blue-200';
+        return 'bg-stone-100 text-stone-800 border-blue-200';
       case 'PREPARING':
         return 'bg-yellow-100 text-yellow-800 border-yellow-200';
       case 'READY':
@@ -64,10 +64,10 @@ export default function OrderDetails() {
 
   if (loading) {
     return (
-      <Layout>
-        <div className="p-6">
+      <Layout subtitle="Order details">
+        <div className="space-y-5">
           <div className="flex justify-center items-center h-64">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[var(--accent)]"></div>
           </div>
         </div>
       </Layout>
@@ -76,14 +76,14 @@ export default function OrderDetails() {
 
   if (error || !order) {
     return (
-      <Layout>
-        <div className="p-6">
+      <Layout subtitle="Order details">
+        <div className="space-y-5">
           <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
             {error || 'Order not found'}
           </div>
           <button
             onClick={() => navigate('/orders')}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+            className="px-4 py-2 counter-button counter-button-primary"
           >
             Back to Orders
           </button>
@@ -93,20 +93,20 @@ export default function OrderDetails() {
   }
 
   return (
-    <Layout>
-      <div className="p-6">
+    <Layout subtitle="Order details">
+      <div className="space-y-5">
         {/* Header */}
         <div className="mb-6">
           <button
             onClick={() => navigate('/orders')}
-            className="mb-4 flex items-center text-blue-600 hover:text-blue-700 font-medium"
+            className="mb-4 flex items-center text-[var(--accent)] hover:underline font-medium"
           >
             <span className="mr-2">←</span> Back to Orders
           </button>
-          <div className="flex justify-between items-start">
+          <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h1 className="text-3xl font-bold text-gray-800">Order Details</h1>
-              <p className="text-gray-500 mt-1">Order ID: {order.id}</p>
+              <h2 className="text-xl font-semibold">Order summary</h2>
+              <p className="mt-1 break-all text-sm text-gray-600">Order ID: {order.id}</p>
             </div>
             <span
               className={`px-4 py-2 text-sm font-semibold rounded-lg border ${getStatusColor(
@@ -121,7 +121,7 @@ export default function OrderDetails() {
         {/* Order Information */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
           {/* Customer Information */}
-          <div className="bg-white rounded-lg shadow p-6">
+          <div className="app-panel p-4 sm:p-6">
             <h2 className="text-xl font-semibold text-gray-800 mb-4">Customer Information</h2>
             <div className="space-y-3">
               <div>
@@ -136,7 +136,7 @@ export default function OrderDetails() {
           </div>
 
           {/* Order Information */}
-          <div className="bg-white rounded-lg shadow p-6">
+          <div className="app-panel p-4 sm:p-6">
             <h2 className="text-xl font-semibold text-gray-800 mb-4">Order Information</h2>
             <div className="space-y-3">
               <div>
@@ -162,7 +162,7 @@ export default function OrderDetails() {
           <div className="px-6 py-4 border-b border-gray-200">
             <h2 className="text-xl font-semibold text-gray-800">Order Items</h2>
           </div>
-          <div className="overflow-x-auto">
+          <div className="app-table" tabIndex={0} role="region" aria-label="Order line items">
             <table className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
                 <tr>

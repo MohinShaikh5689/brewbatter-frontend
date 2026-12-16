@@ -1,114 +1,133 @@
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+﻿import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useUser } from '@clerk/clerk-react';
-import { getCategories, type Category } from '../services/api';
-import CategoryCard from '../components/CategoryCard';
-import MenuForm from '../components/MenuForm';
+import { getCategories, getCategoryItems, type Category, type CategoryItem } from '../services/api';
 import Layout from '../components/Layout';
+import MenuArtwork from '../components/MenuArtwork';
+import MenuForm from '../components/MenuForm';
+import Icon from '../components/Icon';
+import { useCart } from '../context/CartContext';
+
+type Section = Category & { products: CategoryItem[] };
 
 export default function Dashboard() {
   const { isSignedIn } = useUser();
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [refreshTrigger, setRefreshTrigger] = useState(0);
+  const [sections, setSections] = useState<Section[]>([]);
+  const [selected, setSelected] = useState('');
+  const [query, setQuery] = useState('');
   const [showForm, setShowForm] = useState(false);
-  const navigate = useNavigate();
-
-  const fetchCategories = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await getCategories();
-      console.log('Fetched categories:', data);
-      // Handle both array and object responses
-      let categoryList = Array.isArray(data) ? data : (data?.data || data);
-      if (!Array.isArray(categoryList)) {
-        categoryList = [categoryList];
-      }
-      setCategories(categoryList);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to fetch categories');
-      setCategories([]);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [refresh, setRefresh] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const cart = useCart();
 
   useEffect(() => {
-    fetchCategories();
-  }, [refreshTrigger]);
+    let cancelled = false;
+    async function loadMenu() {
+      setLoading(true);
+      setError(false);
+      try {
+        const data = await getCategories();
+        const categories: Category[] = Array.isArray(data) ? data : data.data;
+        const result = await Promise.all(categories.map(async category => {
+          const products = await getCategoryItems(category.id);
+          if (!Array.isArray(products)) throw new Error('Invalid menu');
+          return { ...category, products };
+        }));
+        if (!cancelled) setSections(result);
+      } catch {
+        if (!cancelled) setError(true);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+    loadMenu();
+    return () => { cancelled = true; };
+  }, [refresh]);
 
-  const handleCategoryClick = (categoryId: string) => {
-    navigate(`/category/${categoryId}`);
-  };
-
-  const handleMenuItemCreated = () => {
-    setRefreshTrigger((prev) => prev + 1);
-    setShowForm(false);
-  };
+  const term = query.trim().toLowerCase();
+  const visible = sections.filter(section => term || !selected || selected === section.id)
+    .map(section => ({
+      ...section,
+      products: section.products.filter(item =>
+        (section.name + ' ' + item.name + ' ' + (item.description || '')).toLowerCase().includes(term)),
+    })).filter(section => section.products.length || (!term && selected === section.id));
 
   return (
-    <Layout
-      subtitle="Menu Categories"
-      headerAction={
-        isSignedIn
-          ? {
-              label: showForm ? '✕ Close' : '+ Add Category',
-              onClick: () => setShowForm(!showForm),
-              color: 'green',
-            }
-          : undefined
-      }
-    >
-
-      {/* Add Category Form - Only for admins */}
-      {showForm && isSignedIn && (
-        <div className="mb-12">
-          <MenuForm onSuccess={handleMenuItemCreated} />
-        </div>
-      )}
-
-      {/* Loading State */}
-      {loading && (
-        <div className="flex flex-col justify-center items-center h-64">
-          <div className="animate-spin rounded-full h-16 w-16 border-b-4 border-amber-600 mb-4"></div>
-          <p className="text-gray-600 text-lg">Loading categories...</p>
-        </div>
-      )}
-
-      {/* Error State */}
-      {error && (
-        <div className="mb-8 p-6 bg-red-100 border-2 border-red-400 text-red-700 rounded-lg shadow-md">
-          <h3 className="font-bold text-lg mb-2">⚠️ Error</h3>
-          <p>{error}</p>
-        </div>
-      )}
-
-      {/* Categories Grid */}
-      {!loading && categories.length === 0 ? (
-        <div className="flex flex-col justify-center items-center h-64 text-center">
-          <div className="text-6xl mb-4">🍽️</div>
-          <p className="text-gray-600 text-xl">No categories yet.</p>
-          <p className="text-gray-500">Click "Add Category" to create your first one!</p>
-        </div>
-      ) : (
-        <div>
-          <h2 className="text-2xl font-bold text-gray-800 mb-6 flex items-center">
-            <span className="text-3xl mr-3">📋</span>
-            Menu Categories
-          </h2>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-            {categories.map((category) => (
-              <CategoryCard
-                key={category.id}
-                category={category}
-                onClick={() => handleCategoryClick(category.id)}
-              />
+    <Layout>
+      <div className="desk">
+        <section className="min-w-0" aria-label="Take order">
+          <div className="desk-tools">
+            <h1>New order</h1>
+            <input type="search" aria-label="Search all menu items" placeholder="Search dishes, drinks or combos" value={query}
+              onChange={event => setQuery(event.target.value)} />
+            {isSignedIn && <button className="counter-button counter-button-quiet inline-flex items-center gap-2" aria-haspopup="dialog" onClick={() => setShowForm(true)}><Icon name="plus" className="size-4" />Add category</button>}
+          </div>
+          {showForm && isSignedIn && <MenuForm onCancel={() => setShowForm(false)} onSuccess={() => { setShowForm(false); setRefresh(n => n + 1); }} />}
+          {loading ? <p role="status">Loading menu...</p> : error ? (
+            <p role="alert">Menu unavailable. <button onClick={() => setRefresh(n => n + 1)} className="underline">Retry</button></p>
+          ) : (
+            <>
+              <div className="desk-filters" role="group" aria-label="Categories">
+                <button aria-pressed={!selected || !!term} onClick={() => { setQuery(''); setSelected(''); }}>All items</button>
+                {sections.map(section => (
+                  <button key={section.id} aria-pressed={!term && selected === section.id}
+                    onClick={() => { setQuery(''); setSelected(section.id); }}>{section.name}</button>
+                ))}
+              </div>
+              {!visible.length && <p role="status">{term ? 'No items match your search.' : 'No menu items yet.'}</p>}
+              {visible.map(section => (
+                <section key={section.id} className="desk-section">
+                  <div className="desk-label">
+                    <div className="size-10 overflow-hidden rounded-xl"><MenuArtwork name={section.name} src={section.image_url} /></div>
+                    <h2>{section.name}</h2>
+                    <Link to={'/category/' + section.id}>{isSignedIn ? 'Manage & add-ons' : 'Details & add-ons'}</Link>
+                  </div>
+                  <div className="desk-products">
+                    {section.products.map(item => {
+                      const qty = cart.items.find(line => line.id === item.id)?.quantity || 0;
+                      const price = cart.orderMode === 'online' ? item.onlinePrice ?? item.price : item.price;
+                      return (
+                        <button key={item.id} className="desk-product" data-added={qty > 0} title={item.description}
+                          onClick={() => cart.addToCart({ id: item.id, name: item.name, price: item.price, onlinePrice: item.onlinePrice, imageUrl: item.imageUrl, type: 'item' })}>
+                          <span>{item.name}</span>
+                          <span className="desk-price">₹{price}<span>{qty > 0 && qty}<Icon name="plus" className="size-4" /></span></span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              ))}
+            </>
+          )}
+        </section>
+        <aside className="desk-ticket" aria-label="Current order">
+          <header><h2>Current order</h2><span aria-live="polite">{cart.getTotalItems()} items</span></header>
+          <div className="desk-mode">
+            {(['offline', 'online'] as const).map(mode => (
+              <button key={mode} aria-pressed={cart.orderMode === mode} onClick={() => cart.setOrderMode(mode)}>{mode === 'offline' ? 'At counter' : 'Online'}</button>
             ))}
           </div>
-        </div>
-      )}
+          <div className="desk-lines">
+            {!cart.items.length && <div className="desk-empty"><Icon name="orders" className="size-9" /><p>Select a menu item to start.</p></div>}
+            {cart.items.map(line => (
+              <div key={line.id} className="desk-line">
+                <strong>{line.name}</strong><b>₹{cart.getItemPrice(line) * line.quantity}</b>
+                <div className="desk-step">
+                  <button aria-label={'Decrease ' + line.name} onClick={() => cart.updateQuantity(line.id, line.quantity - 1)}>−</button>
+                  {line.quantity}
+                  <button aria-label={'Increase ' + line.name} onClick={() => cart.updateQuantity(line.id, line.quantity + 1)}>+</button>
+                </div>
+                <button aria-label={'Remove ' + line.name} className="justify-self-end p-2 text-red-800" onClick={() => cart.removeFromCart(line.id)}><Icon name="trash" className="size-4" /></button>
+              </div>
+            ))}
+          </div>
+          <footer>
+            <div><strong>Subtotal</strong><b>₹{cart.getTotalPrice()}</b></div>
+            <button disabled={!cart.items.length} onClick={() => cart.setIsOpen(true)}>Review &amp; checkout</button>
+          </footer>
+        </aside>
+      </div>
     </Layout>
   );
 }

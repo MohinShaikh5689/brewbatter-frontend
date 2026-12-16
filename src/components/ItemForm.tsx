@@ -100,8 +100,8 @@ export default function ItemForm({ categoryId, onSuccess }: ItemFormProps) {
   };
 
   return (
-    <div className="bg-white rounded-lg shadow-md p-6 max-w-2xl">
-      <h2 className="text-2xl font-bold mb-6 text-gray-800">Add New Item Type</h2>
+    <div className="editor-content">
+      <h2 className="text-xl font-bold mb-5 text-stone-900">Add item</h2>
 
       {error && (
         <div className="mb-4 p-4 bg-red-100 border border-red-400 text-red-700 rounded">
@@ -211,7 +211,7 @@ export default function ItemForm({ categoryId, onSuccess }: ItemFormProps) {
         <button
           type="submit"
           disabled={loading}
-          className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white font-semibold py-2 px-4 rounded-lg transition duration-200"
+          className="w-full counter-button counter-button-primary disabled:bg-gray-400 text-white font-semibold py-2 px-4 rounded-lg transition duration-200"
         >
           {loading ? 'Creating...' : 'Create Item'}
         </button>

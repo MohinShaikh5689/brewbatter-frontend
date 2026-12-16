@@ -1,7 +1,9 @@
+﻿import EditorDialog from '../components/EditorDialog';
+import Icon from '../components/Icon';
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { useUser } from '@clerk/clerk-react';
-import { getCategoryItems, getIngredients, updateCategoryItem, deleteCategoryItem, type CategoryItem, type Ingredient } from '../services/api';
+import { getCategories, getCategoryItems, getIngredients, updateCategoryItem, deleteCategoryItem, type Category, type CategoryItem, type Ingredient } from '../services/api';
 import Layout from '../components/Layout';
 import ItemForm from '../components/ItemForm';
 import RecipeModal from '../components/RecipeModal';
@@ -11,6 +13,18 @@ export default function CategoryDetails() {
   const { isSignedIn } = useUser();
   const { categoryId } = useParams<{ categoryId: string }>();
   const { addToCart } = useCart();
+  const [category, setCategory] = useState<Category>();
+  const [query, setQuery] = useState('');
+  useEffect(() => {
+    let ignore = false;
+    setCategory(undefined);
+    setQuery('');
+    getCategories().then((result) => {
+      const categories = Array.isArray(result) ? result : result?.data;
+      if (!ignore && Array.isArray(categories)) setCategory(categories.find((entry: Category) => entry.id === categoryId));
+    }).catch(() => {});
+    return () => { ignore = true; };
+  }, [categoryId]);
   const [activeTab, setActiveTab] = useState<'items' | 'ingredients'>('items');
   
   // Items state
@@ -19,6 +33,8 @@ export default function CategoryDetails() {
   const [error, setError] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
+
+  const visibleItems = items.filter((item) => item.name.toLowerCase().includes(query.trim().toLowerCase()));
 
   // Recipe modal state
   const [selectedItem, setSelectedItem] = useState<CategoryItem | null>(null);
@@ -139,12 +155,12 @@ export default function CategoryDetails() {
   return (
     <>
     <Layout
-      subtitle="Category Items & Ingredients"
+      subtitle={category?.name || 'Menu items'}
       showBackButton
       headerAction={
         activeTab === 'items' && isSignedIn
           ? {
-              label: showForm ? '✕ Close' : '+ Add Item Type',
+              label: showForm ? '✕ Close' : '+ Add item',
               onClick: () => setShowForm(!showForm),
               color: 'green',
             }
@@ -152,26 +168,18 @@ export default function CategoryDetails() {
       }
     >
       {/* Tabs */}
-      <div className="mb-8 flex gap-4 border-b-2 border-gray-200">
+      <div className="mb-6 flex flex-wrap gap-2" aria-label="Category view" role="group">
         <button
           onClick={() => setActiveTab('items')}
-          className={`pb-4 px-6 font-semibold transition ${
-            activeTab === 'items'
-              ? 'text-amber-700 border-b-4 border-amber-700 -mb-2'
-              : 'text-gray-600 hover:text-gray-800'
-          }`}
+          className="counter-pill" aria-pressed={activeTab === 'items'}
         >
-          🍽️ Item Types
+          Menu items
         </button>
         <button
           onClick={() => setActiveTab('ingredients')}
-          className={`pb-4 px-6 font-semibold transition ${
-            activeTab === 'ingredients'
-              ? 'text-purple-700 border-b-4 border-purple-700 -mb-2'
-              : 'text-gray-600 hover:text-gray-800'
-          }`}
+          className="counter-pill" aria-pressed={activeTab === 'ingredients'}
         >
-          🎁 Ingredients (Addons)
+          Add-ons
         </button>
       </div>
 
@@ -180,9 +188,9 @@ export default function CategoryDetails() {
         <>
           {/* Add Item Form - Only for admins */}
           {showForm && categoryId && isSignedIn && (
-            <div className="mb-12">
-              <ItemForm categoryId={categoryId} onSuccess={handleItemCreated} />
-            </div>
+            <EditorDialog label="Add item" onCancel={() => setShowForm(false)}>
+            <ItemForm categoryId={categoryId} onSuccess={handleItemCreated} />
+          </EditorDialog>
           )}
 
           {/* Loading State */}
@@ -195,29 +203,37 @@ export default function CategoryDetails() {
 
           {/* Error State */}
           {error && (
-            <div className="mb-8 p-6 bg-red-100 border-2 border-red-400 text-red-700 rounded-lg shadow-md">
-              <h3 className="font-bold text-lg mb-2">⚠️ Error</h3>
+            <div className="mb-8 p-6 bg-red-50 border border-red-200 text-red-800 rounded-xl">
+              <h3 className="font-bold text-lg mb-2">Error</h3>
               <p>{error}</p>
             </div>
           )}
 
+          {!loading && !error && items.length > 0 && (
+            <label className="mb-5 block max-w-sm text-sm font-medium text-[#503729]">
+              Search items
+              <input type="search" value={query} onChange={(event) => setQuery(event.target.value)}
+                placeholder="Find an item or size"
+                className="mt-1.5 block w-full rounded-xl border border-[#d9c8b2] bg-white px-3 py-2.5 focus-visible:outline-2 focus-visible:outline-[#a14b22]" />
+            </label>
+          )}
+          {!loading && items.length > 0 && visibleItems.length === 0 && <p role="status" className="mb-5">No matching items.</p>}
           {/* Items Grid */}
-          {!loading && items.length === 0 ? (
-            <div className="flex flex-col justify-center items-center h-64 text-center">
-              <div className="text-6xl mb-4">📭</div>
+          {!loading && !error && items.length === 0 ? (
+            <div className="app-panel empty-panel">
               <p className="text-gray-600 text-xl">No item types yet.</p>
-              <p className="text-gray-500">Click "Add Item Type" to create your first one!</p>
+              {isSignedIn && <p>Use the add button above to get started.</p>}
             </div>
           ) : (
             <div>
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-                {items.map((item) => (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                {visibleItems.map((item) => (
                   <div
                     key={item.id}
-                    className="bg-gradient-to-br from-white to-amber-50 rounded-xl shadow-md overflow-hidden hover:shadow-xl transition-all transform hover:-translate-y-1 duration-300 border border-amber-100"
+                    className="counter-card"
                   >
                     {item.imageUrl && (
-                      <div className="relative h-32 overflow-hidden bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center">
+                      <div className="relative h-32 overflow-hidden bg-stone-100 flex items-center justify-center">
                         <img
                           src={item.imageUrl}
                           alt={item.name}
@@ -229,17 +245,17 @@ export default function CategoryDetails() {
                       </div>
                     )}
                     <div className="p-3">
-                      <h3 className="font-bold text-sm text-gray-800 mb-1 truncate" title={item.name}>{item.name}</h3>
+                      <h3 className="font-bold text-sm text-gray-800 mb-1 break-words" title={item.name}>{item.name}</h3>
                       <div className="mb-2">
-                        <p className="text-amber-700 font-bold text-base">₹{item.price}</p>
+                        <p className="text-[var(--charcoal)] font-bold tabular-nums text-base">₹{item.price}</p>
                         {item.onlinePrice !== undefined && item.onlinePrice !== null && (
-                          <p className="text-green-600 text-xs">🌐 Online: ₹{item.onlinePrice}</p>
+                          <p className="text-green-600 text-xs">Online: ₹{item.onlinePrice}</p>
                         )}
                       </div>
                       {item.description && (
                         <p className="text-gray-600 text-xs mb-2 line-clamp-2" title={item.description}>{item.description}</p>
                       )}
-                      <div className="flex gap-1 mb-1">
+                      <div className="flex flex-wrap gap-2 mb-1">
                         <button
                           onClick={() =>
                             addToCart({
@@ -251,34 +267,34 @@ export default function CategoryDetails() {
                               type: 'item',
                             })
                           }
-                          className="flex-1 bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white font-semibold py-1.5 text-xs rounded-lg transition transform hover:scale-105 shadow-sm"
+                          className="counter-button counter-button-primary flex-1"
                         >
-                          🛒 Add
+                          <span className="inline-flex items-center justify-center gap-1"><Icon name="plus" className="size-4 shrink-0" /> Add</span>
                         </button>
                         <button
                           onClick={() => {
                             setSelectedItem(item);
                             setShowRecipeModal(true);
                           }}
-                          className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-semibold py-1.5 px-3 text-xs rounded-lg transition transform hover:scale-105 shadow-sm"
+                          className="counter-button counter-button-quiet"
                         >
-                          📝
+                          <span className="inline-flex items-center gap-1"><Icon name="recipe" className="size-4 shrink-0" /><span>Recipe</span></span>
                         </button>
                         {isSignedIn && (
                           <>
                             <button
                               onClick={() => handleEditClick(item)}
-                              className="bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700 text-white font-semibold py-1.5 px-3 text-xs rounded-lg transition transform hover:scale-105 shadow-sm"
+                              className="counter-button counter-button-quiet"
                               title="Edit item"
                             >
-                              ✏️
+                              <span className="sr-only">Edit item</span><Icon name="edit" className="size-4 shrink-0" />
                             </button>
                             <button
                               onClick={() => handleDeleteClick(item.id)}
-                              className="bg-gradient-to-r from-red-600 to-pink-600 hover:from-red-700 hover:to-pink-700 text-white font-semibold py-1.5 px-3 text-xs rounded-lg transition transform hover:scale-105 shadow-sm"
+                              className="counter-button counter-button-danger"
                               title="Delete item"
                             >
-                              🗑️
+                              <span className="sr-only">Delete item</span><Icon name="trash" className="size-4 shrink-0" />
                             </button>
                           </>
                         )}
@@ -301,36 +317,35 @@ export default function CategoryDetails() {
           {/* Loading State */}
           {loadingIngredients && (
             <div className="flex flex-col justify-center items-center h-64">
-              <div className="animate-spin rounded-full h-16 w-16 border-b-4 border-purple-600 mb-4"></div>
+              <div className="animate-spin rounded-full h-16 w-16 border-b-4 border-[var(--accent)] mb-4"></div>
               <p className="text-gray-600 text-lg">Loading ingredients...</p>
             </div>
           )}
 
           {/* Error State */}
           {errorIngredients && (
-            <div className="mb-8 p-6 bg-red-100 border-2 border-red-400 text-red-700 rounded-lg shadow-md">
-              <h3 className="font-bold text-lg mb-2">⚠️ Error</h3>
+            <div className="mb-8 p-6 bg-red-50 border border-red-200 text-red-800 rounded-xl">
+              <h3 className="font-bold text-lg mb-2">Error</h3>
               <p>{errorIngredients}</p>
             </div>
           )}
 
           {/* Ingredients Grid */}
           {!loadingIngredients && ingredients.length === 0 ? (
-            <div className="flex flex-col justify-center items-center h-64 text-center">
-              <div className="text-6xl mb-4">📭</div>
+            <div className="app-panel empty-panel">
               <p className="text-gray-600 text-xl">No ingredients configured as addons yet.</p>
               <p className="text-gray-500">Go to Inventory to add ingredients with addon prices!</p>
             </div>
           ) : (
             <div>
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 {ingredients.map((ingredient) => (
                   <div
                     key={ingredient.id}
-                    className="bg-gradient-to-br from-white to-purple-50 rounded-xl shadow-md overflow-hidden hover:shadow-xl transition-all transform hover:-translate-y-1 duration-300 border border-purple-100"
+                    className="counter-card"
                   >
                     {ingredient.image_url && (
-                      <div className="relative h-32 overflow-hidden bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center">
+                      <div className="relative h-32 overflow-hidden bg-stone-100 flex items-center justify-center">
                         <img
                           src={ingredient.image_url}
                           alt={ingredient.name}
@@ -342,8 +357,8 @@ export default function CategoryDetails() {
                       </div>
                     )}
                     <div className="p-3">
-                      <h3 className="font-bold text-sm text-gray-800 mb-1 truncate" title={ingredient.name}>{ingredient.name}</h3>
-                      <p className="text-purple-700 font-bold text-base mb-1">₹{ingredient.addon_price}</p>
+                      <h3 className="font-bold text-sm text-gray-800 mb-1 break-words" title={ingredient.name}>{ingredient.name}</h3>
+                      <p className="text-[var(--accent)] font-bold text-base mb-1">₹{ingredient.addon_price}</p>
                       <p className="text-gray-600 text-xs mb-2 truncate" title={`${ingredient.addons_quantity} ${ingredient.unit}`}>Qty: {ingredient.addons_quantity} {ingredient.unit}</p>
                       <button
                         onClick={() =>
@@ -355,9 +370,9 @@ export default function CategoryDetails() {
                             type: 'addon',
                           })
                         }
-                        className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-semibold py-1.5 text-xs rounded-lg transition transform hover:scale-105 shadow-sm"
+                        className="counter-button counter-button-primary w-full"
                       >
-                        🛒 Add to Cart
+                        Add to Cart
                       </button>
                     </div>
                   </div>
@@ -371,9 +386,9 @@ export default function CategoryDetails() {
     
     {/* Edit Modal */}
     {editingItem && (
-      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div className="fixed inset-0 bg-black/45 backdrop-blur-sm flex items-center justify-center z-50 p-4">
         <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6">
-          <h2 className="text-2xl font-bold text-gray-800 mb-4">Edit Item Type</h2>
+          <h2 className="text-2xl font-bold text-gray-800 mb-4">Edit item</h2>
           
           {editError && (
             <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded-lg">
@@ -464,7 +479,7 @@ export default function CategoryDetails() {
               </button>
               <button
                 type="submit"
-                className="flex-1 px-4 py-2 bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white font-semibold rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
+                className="counter-button counter-button-primary flex-1"
                 disabled={editLoading}
               >
                 {editLoading ? 'Saving...' : 'Save Changes'}

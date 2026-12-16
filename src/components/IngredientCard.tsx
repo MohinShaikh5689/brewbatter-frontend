@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { deleteIngredient, type Ingredient } from '../services/api';
 
 interface IngredientCardProps {
@@ -29,7 +29,7 @@ export default function IngredientCard({ ingredient, onEdit, onDelete }: Ingredi
   const isLowStock = ingredient.stock <= ingredient.reorder_level;
 
   return (
-    <div className="bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-2xl transition duration-300">
+    <div className="app-panel overflow-hidden transition hover:shadow-md">
       {ingredient.image_url && (
         <div className="relative h-48 overflow-hidden bg-gray-200">
           <img
@@ -80,9 +80,9 @@ export default function IngredientCard({ ingredient, onEdit, onDelete }: Ingredi
                 {onEdit && (
                   <button
                     onClick={() => onEdit(ingredient)}
-                    className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg transition"
+                    className="flex-1 counter-button counter-button-primary text-white font-semibold py-2 px-4 rounded-lg transition"
                   >
-                    ✏️ Edit
+                    Edit
                   </button>
                 )}
                 {onDelete && (
@@ -90,7 +90,7 @@ export default function IngredientCard({ ingredient, onEdit, onDelete }: Ingredi
                     onClick={() => setShowConfirm(true)}
                     className="flex-1 bg-red-600 hover:bg-red-700 text-white font-semibold py-2 px-4 rounded-lg transition"
                   >
-                    🗑️ Delete
+                    Delete
                   </button>
                 )}
               </div>
@@ -107,7 +107,7 @@ export default function IngredientCard({ ingredient, onEdit, onDelete }: Ingredi
                   </button>
                   <button
                     onClick={() => setShowConfirm(false)}
-                    className="flex-1 bg-gray-500 hover:bg-gray-600 text-white font-semibold py-2 px-4 rounded-lg transition"
+                    className="flex-1 counter-button counter-button-quiet font-semibold py-2 px-4 rounded-lg transition"
                   >
                     Cancel
                   </button>

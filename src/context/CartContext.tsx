@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
+﻿import { createContext, useContext, useState, type ReactNode } from 'react';
 
 interface CartItem {
   id: string;
@@ -13,6 +13,8 @@ interface CartItem {
 export type OrderMode = 'offline' | 'online';
 
 interface CartContextType {
+  isOpen: boolean;
+  setIsOpen: (open: boolean) => void;
   items: CartItem[];
   orderMode: OrderMode;
   setOrderMode: (mode: OrderMode) => void;
@@ -28,6 +30,7 @@ interface CartContextType {
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export function CartProvider({ children }: { children: ReactNode }) {
+  const [isOpen, setIsOpen] = useState(false);
   const [items, setItems] = useState<CartItem[]>([]);
   const [orderMode, setOrderMode] = useState<OrderMode>('offline');
 
@@ -39,7 +42,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
           i.id === item.id ? { ...i, quantity: i.quantity + 1 } : i
         );
       }
-      console.log(item)
+
       return [...prev, { ...item, quantity: 1 }];
     });
   };
@@ -80,6 +83,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   return (
     <CartContext.Provider
       value={{
+        isOpen, setIsOpen,
         items,
         orderMode,
         setOrderMode,

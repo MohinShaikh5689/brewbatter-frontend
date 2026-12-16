@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Link, Routes, Route, useLocation } from 'react-router-dom';
 import { ClerkProvider } from '@clerk/clerk-react';
 import './App.css';
 import Dashboard from './pages/Dashboard';
@@ -18,6 +18,11 @@ if (!PUBLISHABLE_KEY) {
   console.warn('Missing Clerk Publishable Key');
 }
 
+function CheckoutCart() {
+  const { pathname } = useLocation();
+  return pathname === '/bill-preview' || pathname === '/kot-preview' ? null : <Cart />;
+}
+
 function App() {
   return (
     <ClerkProvider publishableKey={PUBLISHABLE_KEY || ''}>
@@ -32,8 +37,9 @@ function App() {
             <Route path="/orders" element={<Orders />} />
             <Route path="/orders/:orderId" element={<OrderDetails />} />
             <Route path="/daily-sales" element={<DailySales />} />
+            <Route path="*" element={<main className="mx-auto max-w-lg p-6"><h1 className="text-2xl font-semibold">Page not found</h1><Link to="/" className="mt-3 inline-block underline">Back to menu</Link></main>} />
           </Routes>
-          <Cart />
+          <CheckoutCart />
         </BrowserRouter>
       </CartProvider>
     </ClerkProvider>

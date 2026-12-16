@@ -135,8 +135,8 @@ export default function IngredientForm({ ingredient, onSuccess, onCancel }: Ingr
   };
 
   return (
-    <div className="bg-white rounded-lg shadow-md p-6 max-w-2xl">
-      <h2 className="text-2xl font-bold mb-6 text-gray-800">
+    <div className="editor-content">
+      <h2 className="text-xl font-bold mb-5 text-stone-900">
         {ingredient ? 'Edit Ingredient' : 'Add New Ingredient'}
       </h2>
 
@@ -288,7 +288,7 @@ export default function IngredientForm({ ingredient, onSuccess, onCancel }: Ingr
           <button
             type="submit"
             disabled={loading}
-            className="flex-1 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white font-semibold py-2 px-4 rounded-lg transition duration-200"
+            className="flex-1 counter-button counter-button-primary disabled:bg-gray-400 text-white font-semibold py-2 px-4 rounded-lg transition duration-200"
           >
             {loading ? 'Saving...' : ingredient ? 'Update Ingredient' : 'Create Ingredient'}
           </button>
@@ -296,7 +296,7 @@ export default function IngredientForm({ ingredient, onSuccess, onCancel }: Ingr
             <button
               type="button"
               onClick={onCancel}
-              className="flex-1 bg-gray-500 hover:bg-gray-600 text-white font-semibold py-2 px-4 rounded-lg transition duration-200"
+              className="flex-1 counter-button counter-button-quiet font-semibold py-2 px-4 rounded-lg transition duration-200"
             >
               Cancel
             </button>

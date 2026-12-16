@@ -1,3 +1,4 @@
+import Icon from './Icon';
 import { useState, useEffect } from 'react';
 import { useUser } from '@clerk/clerk-react';
 import { getRecipe, createRecipe, deleteRecipe, getIngredients, type RecipeIngredient, type Ingredient } from '../services/api';
@@ -99,15 +100,15 @@ export default function RecipeModal({ itemTypeId, itemName, onClose }: RecipeMod
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+    <div className="fixed inset-0 bg-black/45 backdrop-blur-sm flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
         {/* Header */}
-        <div className="bg-gradient-to-r from-amber-600 to-orange-600 text-white p-6 rounded-t-2xl sticky top-0">
+        <div className="bg-white border-b border-stone-200 text-stone-900 px-5 py-4 sticky top-0 z-10">
           <div className="flex justify-between items-center">
-            <h2 className="text-2xl font-bold">📝 Recipe: {itemName}</h2>
+            <h2 className="text-2xl font-bold">Recipe: {itemName}</h2>
             <button
               onClick={onClose}
-              className="text-white hover:text-gray-200 text-3xl font-bold"
+              className="text-stone-700 hover:text-stone-950 text-2xl"
             >
               ×
             </button>
@@ -132,12 +133,11 @@ export default function RecipeModal({ itemTypeId, itemName, onClose }: RecipeMod
             <>
               {recipe.length === 0 ? (
                 <div className="text-center py-8">
-                  <div className="text-6xl mb-4">🍳</div>
                   <p className="text-gray-600 text-lg">No recipe added yet.</p>
                   {isSignedIn && (
                     <button
                       onClick={() => setIsEditing(true)}
-                      className="mt-4 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white font-bold py-2 px-6 rounded-lg transition"
+                      className="counter-button counter-button-primary"
                     >
                       + Add Recipe
                     </button>
@@ -162,16 +162,16 @@ export default function RecipeModal({ itemTypeId, itemName, onClose }: RecipeMod
                     <div className="flex gap-4 mt-6">
                       <button
                         onClick={() => setIsEditing(true)}
-                        className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition"
+                        className="flex-1 counter-button counter-button-primary text-white font-bold py-2 px-4 rounded-lg transition"
                       >
-                        ✏️ Edit Recipe
+                        Edit Recipe
                       </button>
                       {!showDeleteConfirm ? (
                         <button
                           onClick={() => setShowDeleteConfirm(true)}
                           className="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg transition"
                         >
-                          🗑️ Delete Recipe
+                          Delete Recipe
                         </button>
                       ) : (
                         <div className="flex-1 flex gap-2">
@@ -184,7 +184,7 @@ export default function RecipeModal({ itemTypeId, itemName, onClose }: RecipeMod
                           </button>
                           <button
                             onClick={() => setShowDeleteConfirm(false)}
-                            className="flex-1 bg-gray-500 hover:bg-gray-600 text-white font-semibold py-2 px-4 rounded-lg transition"
+                            className="flex-1 counter-button counter-button-quiet font-semibold py-2 px-4 rounded-lg transition"
                           >
                             Cancel
                           </button>
@@ -233,8 +233,7 @@ export default function RecipeModal({ itemTypeId, itemName, onClose }: RecipeMod
                     <button
                       onClick={() => handleRemoveIngredient(index)}
                       className="px-3 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg transition"
-                    >
-                      🗑️
+                    >                      <span className="sr-only">Remove ingredient</span><Icon name="trash" className="size-4 shrink-0" />
                     </button>
                   </div>
                 ))}
@@ -251,16 +250,16 @@ export default function RecipeModal({ itemTypeId, itemName, onClose }: RecipeMod
                 <button
                   onClick={handleSaveRecipe}
                   disabled={saving || newIngredients.length === 0}
-                  className="flex-1 bg-green-600 hover:bg-green-700 disabled:bg-gray-400 text-white font-bold py-2 px-4 rounded-lg transition"
+                  className="flex-1 counter-button counter-button-primary disabled:bg-gray-400 text-white font-bold py-2 px-4 rounded-lg transition"
                 >
-                  {saving ? 'Saving...' : '💾 Save Recipe'}
+                  {saving ? 'Saving...' : 'Save Recipe'}
                 </button>
                 <button
                   onClick={() => {
                     setIsEditing(false);
                     setNewIngredients([]);
                   }}
-                  className="flex-1 bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded-lg transition"
+                  className="flex-1 counter-button counter-button-quiet font-bold py-2 px-4 rounded-lg transition"
                 >
                   Cancel
                 </button>

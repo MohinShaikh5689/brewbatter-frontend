@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getOrders, type Order } from '../services/api';
 import Layout from '../components/Layout';
@@ -64,7 +64,7 @@ export default function Orders() {
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'PLACED':
-        return 'bg-blue-100 text-blue-800';
+        return 'bg-stone-100 text-stone-800';
       case 'PREPARING':
         return 'bg-yellow-100 text-yellow-800';
       case 'READY':
@@ -79,29 +79,27 @@ export default function Orders() {
   };
 
   return (
-    <Layout>
-      <div className="p-6">
-        <div className="flex justify-between items-center mb-6">
-          <h1 className="text-3xl font-bold text-gray-800">Orders</h1>
-        </div>
+    <Layout subtitle="Orders">
+      <section aria-label="Order history">
 
         {error && (
-          <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
+          <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-red-800">
             {error}
+            <button onClick={() => fetchOrders(currentPage)} className="ml-3 font-semibold underline">Retry</button>
           </div>
         )}
 
         {loading ? (
           <div className="flex justify-center items-center h-64">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[var(--accent)]"></div>
           </div>
         ) : orders.length === 0 ? (
-          <div className="text-center py-12">
+          <div role="status" className="app-panel empty-panel">
             <p className="text-gray-500 text-lg">No orders found</p>
           </div>
         ) : (
           <>
-            <div className="bg-white rounded-lg shadow overflow-hidden">
+            <div className="app-table" tabIndex={0} role="region" aria-label="Orders table">
               <table className="min-w-full divide-y divide-gray-200">
                 <thead className="bg-gray-50">
                   <tr>
@@ -169,7 +167,7 @@ export default function Orders() {
                 disabled={currentPage === 1}
                 className={`px-4 py-2 rounded-lg font-medium ${
                   currentPage > 1
-                    ? 'bg-blue-600 text-white hover:bg-blue-700'
+                    ? 'counter-button counter-button-primary'
                     : 'bg-gray-300 text-gray-500 cursor-not-allowed'
                 }`}
               >
@@ -185,7 +183,7 @@ export default function Orders() {
                 disabled={!hasMore}
                 className={`px-4 py-2 rounded-lg font-medium ${
                   hasMore
-                    ? 'bg-blue-600 text-white hover:bg-blue-700'
+                    ? 'counter-button counter-button-primary'
                     : 'bg-gray-300 text-gray-500 cursor-not-allowed'
                 }`}
               >
@@ -194,7 +192,7 @@ export default function Orders() {
             </div>
           </>
         )}
-      </div>
+      </section>
     </Layout>
   );
 }
