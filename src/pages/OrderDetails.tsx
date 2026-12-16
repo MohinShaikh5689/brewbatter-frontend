@@ -1,9 +1,11 @@
+import { useAuth } from '@clerk/clerk-react';
 ﻿import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { getOrderDetails, type OrderDetails as OrderDetailsType } from '../services/api';
 import Layout from '../components/Layout';
 
 export default function OrderDetails() {
+  const { getToken } = useAuth();
   const { orderId } = useParams<{ orderId: string }>();
   const navigate = useNavigate();
   const [order, setOrder] = useState<OrderDetailsType | null>(null);
@@ -20,7 +22,7 @@ export default function OrderDetails() {
     setLoading(true);
     setError(null);
     try {
-      const data = await getOrderDetails(orderId!);
+      const data = await getOrderDetails(await getToken(), orderId!);
       setOrder(data);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to fetch order details');

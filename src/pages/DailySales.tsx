@@ -1,8 +1,10 @@
+import { useAuth } from '@clerk/clerk-react';
 ﻿import { useState, useEffect } from 'react';
 import { getDailySales, type DailySale } from '../services/api';
 import Layout from '../components/Layout';
 
 export default function DailySales() {
+  const { getToken } = useAuth();
   const [sales, setSales] = useState<DailySale[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -11,7 +13,7 @@ export default function DailySales() {
     setLoading(true);
     setError(null);
     try {
-      const data = await getDailySales();
+      const data = await getDailySales(await getToken());
       setSales(Array.isArray(data) ? data : []);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to fetch daily sales');

@@ -222,6 +222,11 @@ export const deleteIngredient = async (ingredientId: string) => {
   }
 };
 
+function reportConfig(token: string | null) {
+  if (!token) throw new Error('Sign in to view reports.');
+  return { headers: { Authorization: 'Bearer ' + token } };
+}
+
 // Order API
 export interface Order {
   id: string;
@@ -263,9 +268,9 @@ export interface OrderItem {
   price: number;
 }
 
-export const getOrders = async (page: number = 1) => {
+export const getOrders = async (token: string | null, page: number = 1) => {
   try {
-    const response = await apiClient.get(`/controller/orders?page=${page}`);
+    const response = await apiClient.get(`/controller/orders?page=${page}`, reportConfig(token));
     return response.data;
   } catch (error) {
     console.error('Error fetching orders:', error);
@@ -273,9 +278,9 @@ export const getOrders = async (page: number = 1) => {
   }
 };
 
-export const getOrderDetails = async (orderId: string) => {
+export const getOrderDetails = async (token: string | null, orderId: string) => {
   try {
-    const response = await apiClient.get(`/controller/orders/${orderId}`);
+    const response = await apiClient.get(`/controller/orders/${orderId}`, reportConfig(token));
     return response.data;
   } catch (error) {
     console.error('Error fetching order details:', error);
@@ -303,9 +308,9 @@ export interface DailySale {
   order_count: number;
 }
 
-export const getDailySales = async () => {
+export const getDailySales = async (token: string | null) => {
   try {
-    const response = await apiClient.get('/controller/daily-sales');
+    const response = await apiClient.get('/controller/daily-sales', reportConfig(token));
     return response.data;
   } catch (error) {
     console.error('Error fetching daily sales:', error);

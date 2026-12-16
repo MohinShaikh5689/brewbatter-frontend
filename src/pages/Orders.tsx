@@ -1,9 +1,11 @@
+import { useAuth } from '@clerk/clerk-react';
 ﻿import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getOrders, type Order } from '../services/api';
 import Layout from '../components/Layout';
 
 export default function Orders() {
+  const { getToken } = useAuth();
   const navigate = useNavigate();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
@@ -15,7 +17,7 @@ export default function Orders() {
     setLoading(true);
     setError(null);
     try {
-      const data = await getOrders(page);
+      const data = await getOrders(await getToken(), page);
       setOrders(data.orders || data);
       
       // Check if there are more orders to fetch
